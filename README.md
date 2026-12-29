@@ -1,16 +1,50 @@
-# pipeline-databricks-property-project
+# Real estate lakehouse on Azure Databricks
 
-This project is an example of how using data services on Azure.
+Takes a raw JSON export of property listings and turns it into a clean, flat table for BI,
+using Delta Lake, Scala notebooks and Azure Data Factory.
 
-Given a json containing real-state data as address, number of rooms on a property, square meter and so on. The treatment was to ingest this data using delta files, clean and treat data to be usable for BI purposes.
+```mermaid
+flowchart LR
+  J[Raw JSON<br/>nested listings] --> B[(Bronze)]
+  B -- bronze_to_silver --> S[(Silver<br/>Delta)]
+  S -- silver_to_gold --> G[(Gold<br/>Delta)]
+  G --> BI[BI]
+  ADF[Azure Data Factory<br/>hourly trigger] -. orchestrates .-> B
+  ADF -.-> S
+```
 
-**Storage Account** is used to provide a Datalake using Medallion Architecture (Bronze, Silver and Gold layers).
+![Azure architecture](https://github.com/tzexs/pipeline-databricks-property-project/assets/102391213/f721ec3b-aff2-43fe-a326-6df019d862ae)
 
-**App Service** is used to authenticate connection between native Azure Resources (such as Storage Account and ADF) and Azure Databricks.
+## What each layer does
 
-**Azure Databricks** is used to ingest, clean and treat the data on it's respectives layers: bronze, silver and gold. The programming language used is Scala.
+| Layer | Content |
+| --- | --- |
+| Bronze | The JSON as received |
+| Silver | One row per listing. Photos and **advertiser data are dropped**, along with rows without an id and duplicates |
+| Gold | Listing and address fields flattened into top-level columns |
 
-**Azure Data Factory** is used to orchestrate the pipeline.
+## Design choices
 
+- **Logic is separate from I/O.** `notebooks/transformations.scala` holds pure functions; the
+  other two notebooks only read, call them and write. That is what makes them testable.
+- **Safe to re-run.** Each step overwrites its table, so a retry gives the same result.
+- **Nothing hard-coded.** The lake path and notebook folder are pipeline parameters.
 
-![Untitled-2024-04-22-1548](https://github.com/tzexs/pipeline-databricks-property-project/assets/102391213/f721ec3b-aff2-43fe-a326-6df019d862ae)
+## Test it locally
+
+No Databricks needed, only Java 17 and Python:
+
+```bash
+pip install pyspark==3.5.3
+spark-shell --master "local[1]" -I notebooks/transformations.scala -I tests/transformations_test.scala
+```
+
+## Deploy
+
+1. Import `notebooks/` into the workspace and mount the data lake at `/mnt/data`.
+2. Upload the raw file to `bronze/dados_brutos_imoveis.json`.
+3. Connect a Data Factory to this repository and fill in the placeholders in
+   `linkedService/databricks_datafactory_link.json`. Its managed identity needs access to the workspace.
+4. Set `notebooks_root` to where you imported the notebooks. The trigger is committed as stopped.
+
+The dataset is not included. Its field names are in Portuguese, as in the source.

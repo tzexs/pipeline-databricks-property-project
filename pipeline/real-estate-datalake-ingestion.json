@@ -1,0 +1,83 @@
+{
+  "name": "real-estate-datalake-ingestion",
+  "properties": {
+    "activities": [
+      {
+        "name": "ingestion-silver-layer",
+        "type": "DatabricksNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "notebookPath": {
+            "value": "@concat(pipeline().parameters.notebooks_root, '/bronze_to_silver')",
+            "type": "Expression"
+          },
+          "baseParameters": {
+            "base_path": {
+              "value": "@pipeline().parameters.base_path",
+              "type": "Expression"
+            }
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "databricks_datafactory_link",
+          "type": "LinkedServiceReference"
+        }
+      },
+      {
+        "name": "ingestion-gold-layer",
+        "type": "DatabricksNotebook",
+        "dependsOn": [
+          {
+            "activity": "ingestion-silver-layer",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "notebookPath": {
+            "value": "@concat(pipeline().parameters.notebooks_root, '/silver_to_gold')",
+            "type": "Expression"
+          },
+          "baseParameters": {
+            "base_path": {
+              "value": "@pipeline().parameters.base_path",
+              "type": "Expression"
+            }
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "databricks_datafactory_link",
+          "type": "LinkedServiceReference"
+        }
+      }
+    ],
+    "annotations": [],
+    "parameters": {
+      "notebooks_root": {
+        "type": "string",
+        "defaultValue": "/Shared/pipeline-databricks-property-project/notebooks"
+      },
+      "base_path": {
+        "type": "string",
+        "defaultValue": "dbfs:/mnt/data"
+      }
+    }
+  }
+}
