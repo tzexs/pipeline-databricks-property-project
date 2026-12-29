@@ -1,0 +1,4 @@
+{"anuncio":{"id":"a1","tipo_unidade":"Apartamento","caracteristicas":["Piscina"],"endereco":{"bairro":"Centro","cidade":"Cidade Exemplo"}},"imagens":[{"url":"https://example.com/1.jpg"}],"usuario":{"id":"u1","nome":"Pessoa Fictícia"}}
+{"anuncio":{"id":"a1","tipo_unidade":"Apartamento","caracteristicas":["Piscina"],"endereco":{"bairro":"Centro","cidade":"Cidade Exemplo"}},"imagens":[],"usuario":{"id":"u1","nome":"Pessoa Fictícia"}}
+{"anuncio":{"id":"a2","tipo_unidade":"Casa","caracteristicas":[],"endereco":{"bairro":"Jardim","cidade":"Cidade Exemplo"}},"imagens":[],"usuario":{"id":"u2","nome":"Outra Pessoa"}}
+{"anuncio":{"id":null,"tipo_unidade":"Casa","caracteristicas":[],"endereco":{"bairro":"Jardim","cidade":"Cidade Exemplo"}},"imagens":[],"usuario":{"id":"u3","nome":"Sem Id"}}
